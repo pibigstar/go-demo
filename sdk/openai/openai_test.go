@@ -1,4 +1,4 @@
-package main
+package openai
 
 import (
 	"context"
@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"math"
+	"os"
 	"testing"
 
 	"github.com/sashabaranov/go-openai"
@@ -17,10 +18,20 @@ import (
 // token计算：https://platform.openai.com/tokenizer
 // 支持的token最大长度为4097
 
-const token = "xxx"
+// 优先从环境变量 OPENAI_API_KEY 读取，未配置时跳过联网测试
+var token = os.Getenv("OPENAI_API_KEY")
+
+// newClientOrSkip 创建 OpenAI 客户端，未配置 API Key 时跳过当前测试
+func newClientOrSkip(t *testing.T) *openai.Client {
+	t.Helper()
+	if token == "" {
+		t.Skip("未设置环境变量 OPENAI_API_KEY，跳过需要访问 OpenAI 接口的测试")
+	}
+	return openai.NewClient(token)
+}
 
 func TestChatCompletion(t *testing.T) {
-	client := openai.NewClient(token)
+	client := newClientOrSkip(t)
 	resp, err := client.CreateChatCompletion(
 		context.Background(),
 		openai.ChatCompletionRequest{
@@ -35,8 +46,7 @@ func TestChatCompletion(t *testing.T) {
 		},
 	)
 	if err != nil {
-		fmt.Printf("ChatCompletion error: %v\n", err)
-		return
+		t.Fatalf("ChatCompletion error: %v", err)
 	}
 	// {"tag": "系统异常，订单未找到"}
 	fmt.Println(resp.Choices[0].Message.Content)
@@ -46,7 +56,7 @@ func TestChatCompletion(t *testing.T) {
 }
 
 func TestChatCompletionWithContext(t *testing.T) {
-	client := openai.NewClient(token)
+	client := newClientOrSkip(t)
 	resp, err := client.CreateChatCompletion(
 		context.Background(),
 		openai.ChatCompletionRequest{
@@ -60,8 +70,7 @@ func TestChatCompletionWithContext(t *testing.T) {
 		},
 	)
 	if err != nil {
-		fmt.Printf("ChatCompletion error: %v\n", err)
-		return
+		t.Fatalf("ChatCompletion error: %v", err)
 	}
 	answer := resp.Choices[0].Message.Content
 	fmt.Println(answer)
@@ -82,11 +91,15 @@ func TestChatCompletionWithContext(t *testing.T) {
 			},
 		},
 	)
+	if err != nil {
+		t.Fatalf("ChatCompletion error: %v", err)
+	}
+	fmt.Println(resp.Choices[0].Message.Content)
 }
 
 // 流式传输，NLG
 func TestChatStreamingCompletion(t *testing.T) {
-	c := openai.NewClient(token)
+	c := newClientOrSkip(t)
 	ctx := context.Background()
 
 	req := openai.ChatCompletionRequest{
@@ -102,8 +115,7 @@ func TestChatStreamingCompletion(t *testing.T) {
 	}
 	stream, err := c.CreateChatCompletionStream(ctx, req)
 	if err != nil {
-		fmt.Printf("ChatCompletionStream error: %v\n", err)
-		return
+		t.Fatalf("ChatCompletionStream error: %v", err)
 	}
 	defer stream.Close()
 
@@ -116,17 +128,16 @@ func TestChatStreamingCompletion(t *testing.T) {
 		}
 
 		if err != nil {
-			fmt.Printf("\nStream error: %v\n", err)
-			return
+			t.Fatalf("Stream error: %v", err)
 		}
 
-		fmt.Printf(response.Choices[0].Delta.Content)
+		fmt.Printf("%s", response.Choices[0].Delta.Content)
 	}
 }
 
 // 测试向量计算与相似度识别
 func TestEmbedding(t *testing.T) {
-	client := openai.NewClient(token)
+	client := newClientOrSkip(t)
 
 	input := "优惠券用户在个人主页没有找到"
 	input2 := "用户反馈优惠券未收到"
@@ -138,8 +149,10 @@ func TestEmbedding(t *testing.T) {
 		})
 
 	if err != nil {
-		fmt.Printf("CreateEmbeddings error: %v\n", err)
-		return
+		t.Fatalf("CreateEmbeddings error: %v", err)
+	}
+	if len(resp.Data) < 2 || len(resp.Data[0].Embedding) < 10 {
+		t.Fatalf("返回的向量数据不完整: %+v", resp.Data)
 	}
 
 	fmt.Printf("%+v \n", resp)
@@ -154,32 +167,37 @@ func TestEmbedding(t *testing.T) {
 }
 
 // CosineSimilarity 向量空间余弦相似度
+// 向量维度不一致或存在零向量时返回 0，避免除零得到 NaN
 func CosineSimilarity(a []float32, b []float32) float64 {
-	var (
-		aLen  = len(a)
-		bLen  = len(b)
-		s     = 0.0
-		sa    = 0.0
-		sb    = 0.0
-		count = 0
-	)
-	if aLen > bLen {
-		count = aLen
-	} else {
-		count = bLen
+	if len(a) == 0 || len(a) != len(b) {
+		return 0
 	}
-	for i := 0; i < count; i++ {
-		if i >= bLen {
-			sa += math.Pow(float64(a[i]), 2)
-			continue
-		}
-		if i >= aLen {
-			sb += math.Pow(float64(b[i]), 2)
-			continue
-		}
-		s += float64(a[i] * b[i])
-		sa += math.Pow(float64(a[i]), 2)
-		sb += math.Pow(float64(b[i]), 2)
+
+	var dot, normA, normB float64
+	for i := range a {
+		dot += float64(a[i]) * float64(b[i])
+		normA += float64(a[i]) * float64(a[i])
+		normB += float64(b[i]) * float64(b[i])
 	}
-	return s / (math.Sqrt(sa) * math.Sqrt(sb))
+	if normA == 0 || normB == 0 {
+		return 0
+	}
+	return dot / (math.Sqrt(normA) * math.Sqrt(normB))
+}
+
+func TestCosineSimilarity(t *testing.T) {
+	a := []float32{1, 2, 3}
+	b := []float32{2, 4, 6}
+	if got := CosineSimilarity(a, b); math.Abs(got-1) > 1e-9 {
+		t.Fatalf("同向向量相似度应为 1，实际为 %v", got)
+	}
+	if got := CosineSimilarity(a, []float32{-1, -2, -3}); math.Abs(got+1) > 1e-9 {
+		t.Fatalf("反向向量相似度应为 -1，实际为 %v", got)
+	}
+	if got := CosineSimilarity(nil, b); got != 0 {
+		t.Fatalf("空向量相似度应为 0，实际为 %v", got)
+	}
+	if got := CosineSimilarity(a, []float32{1, 2}); got != 0 {
+		t.Fatalf("维度不一致时相似度应为 0，实际为 %v", got)
+	}
 }

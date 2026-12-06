@@ -1,6 +1,6 @@
 module go-demo
 
-go 1.18
+go 1.20
 
 require (
 	github.com/Shopify/sarama v1.20.0
@@ -15,6 +15,7 @@ require (
 	github.com/coreos/etcd v3.3.18+incompatible
 	github.com/dchest/captcha v0.0.0-20170622155422-6a29415a8364
 	github.com/dgrijalva/jwt-go v3.2.0+incompatible
+	github.com/eMAGTechLabs/go-apriori v1.0.0
 	github.com/eclipse/paho.mqtt.golang v1.2.0
 	github.com/fsnotify/fsnotify v1.4.9
 	github.com/gin-contrib/pprof v1.3.0
@@ -37,7 +38,7 @@ require (
 	github.com/hashicorp/consul/api v1.1.0
 	github.com/jinzhu/copier v0.0.0-20190625015134-976e0346caa8
 	github.com/jinzhu/gorm v1.9.2
-	github.com/json-iterator/go v1.1.9
+	github.com/json-iterator/go v1.1.12
 	github.com/koding/kite v0.0.0-20180710021347-baa1a54919e3
 	github.com/koding/multiconfig v0.0.0-20171124222453-69c27309b2d7
 	github.com/lxn/walk v0.0.0-20191128110447-55ccb3a9f5c1
@@ -51,7 +52,6 @@ require (
 	github.com/nicksnyder/go-i18n/v2 v2.0.3
 	github.com/nsqio/go-nsq v1.0.7
 	github.com/olivere/elastic v6.2.18+incompatible
-	github.com/olivere/elastic/v7 v7.0.30
 	github.com/opentracing/opentracing-go v1.2.0
 	github.com/panjf2000/ants/v2 v2.3.1
 	github.com/pibigstar/go-sdk v0.0.0-20190727082016-c4f5d238d8f5
@@ -91,6 +91,12 @@ require (
 	gopkg.in/go-playground/validator.v8 v8.18.2
 	gopkg.in/oauth2.v3 v3.12.0
 	gopkg.in/yaml.v2 v2.2.8
+)
+
+require (
+	github.com/huandu/xstrings v1.4.0 // indirect
+	github.com/smartystreets/assertions v1.1.1 // indirect
+	github.com/vcaesar/cedar v0.20.2 // indirect
 )
 
 require (
@@ -172,7 +178,7 @@ require (
 	github.com/mitchellh/go-homedir v1.0.0 // indirect
 	github.com/mitchellh/mapstructure v1.1.2 // indirect
 	github.com/modern-go/concurrent v0.0.0-20180306012644-bacd9c7ef1dd // indirect
-	github.com/modern-go/reflect2 v1.0.1 // indirect
+	github.com/modern-go/reflect2 v1.0.2 // indirect
 	github.com/mohae/deepcopy v0.0.0-20170929034955-c48cc78d4826 // indirect
 	github.com/muesli/reflow v0.2.1-0.20210115123740-9e1d0d53df68 // indirect
 	github.com/muesli/termenv v0.8.1 // indirect
@@ -238,3 +244,7 @@ require (
 )
 
 replace google.golang.org/grpc => google.golang.org/grpc v1.26.0
+
+// satori/go.uuid 已停止维护且 v1.2.0 的 API 与 koding/kite 不兼容，
+// 用 API 兼容的 gofrs/uuid 替代，修复 kite 的编译问题。
+replace github.com/satori/go.uuid => github.com/gofrs/uuid v3.4.0+incompatible

@@ -26,6 +26,7 @@ func Test3(t *testing.T) {
 	wg.Add(10)
 	//i是外部for的一个变量，地址不变化。遍历完成后，最终i=5。故go func执行时，i的值始终是5（5次遍历很快完成）。
 	for i := 0; i < 5; i++ {
+		i := i // 复制一份循环变量，避免 goroutine 捕获同一个变量
 		go func() {
 			fmt.Println("go1中i: ", i) // 5次遍历完之后，i 的值为 5， 而此时goroutine才开始打印
 			wg.Done()

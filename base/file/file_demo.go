@@ -7,7 +7,6 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
-	"syscall"
 )
 
 // 使用ioutil读取文件
@@ -104,14 +103,4 @@ func GetFileAbs(path string) string {
 }
 
 // 获取文件inode号
-func Inode(fileName string) uint64 {
-	fileInfo, err := os.Stat(fileName)
-	if os.IsNotExist(err) {
-		return 0
-	}
-	stat, ok := fileInfo.Sys().(*syscall.Stat_t)
-	if !ok {
-		return 0
-	}
-	return stat.Ino
-}
+// Unix 平台的实现见 file_stat_unix.go，Windows 平台见 file_stat_windows.go

@@ -64,12 +64,16 @@ func (db *City) Find(s string) ([]string, error) {
 	if ipv == nil {
 		return nil, fmt.Errorf("%s", "ip format error.")
 	}
+	ip4 := ipv.To4()
+	if ip4 == nil {
+		return nil, fmt.Errorf("%s is not an IPv4 address", s)
+	}
 
 	low := 0
 	mid := 0
 	high := int(len(db.index)/9) - 1
 
-	val := binary.BigEndian.Uint32(ipv.To4())
+	val := binary.BigEndian.Uint32(ip4)
 
 	for low <= high {
 		mid = int((low + high) / 2)

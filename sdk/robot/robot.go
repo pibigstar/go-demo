@@ -3,6 +3,7 @@ package robot
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"net/http"
 )
 
@@ -40,7 +41,8 @@ type Btn struct {
 }
 
 type atMobiles struct {
-	phones []string `json:"phones"`
+	// 导出字段，否则 json.Marshal 会忽略该字段，@指定手机号将不生效
+	Phones []string `json:"atMobiles"`
 }
 
 type Link struct {
@@ -60,14 +62,20 @@ type RobotMsg struct {
 }
 
 func Send(msg *RobotMsg) error {
-
-	data, _ := json.Marshal(msg)
+	data, err := json.Marshal(msg)
+	if err != nil {
+		return err
+	}
 
 	resp, err := http.Post(_RobotURL, "application/json", bytes.NewReader(data))
 	if err != nil {
 		return err
 	}
 	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		return fmt.Errorf("send robot message failed, status: %s", resp.Status)
+	}
 
 	return nil
 }

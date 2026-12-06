@@ -112,7 +112,7 @@ func ReadToStruct(fileName, sheetName string, result interface{}) error {
 		records = append(records, record)
 	}
 
-	err = CopyStruct(records, &result)
+	err = CopyStruct(records, result)
 	fmt.Println(records)
 	return err
 }
@@ -125,15 +125,14 @@ var json2 = func() jsoniter.API {
 
 func CopyStruct(src interface{}, dst interface{}) error {
 	r := reflect.ValueOf(src)
-	if r.Kind() == reflect.Ptr {
-		if !r.IsNil() {
-			bs, _ := json2.Marshal(src)
-			return json2.Unmarshal(bs, &dst)
-		}
+	if r.Kind() == reflect.Ptr && r.IsNil() {
 		return nil
 	}
-	bs, _ := json2.Marshal(src)
-	return json2.Unmarshal(bs, &dst)
+	bs, err := json2.Marshal(src)
+	if err != nil {
+		return err
+	}
+	return json2.Unmarshal(bs, dst)
 }
 
 func getColumnJson(model interface{}) map[string]string {

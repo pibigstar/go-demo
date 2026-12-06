@@ -82,15 +82,17 @@ func FanInByReflect(chs ...<-chan interface{}) <-chan interface{} {
 				Chan: reflect.ValueOf(c),
 			})
 		}
-		if len(cases) == 0 {
-			return
+
+		// 循环 select，直到所有 channel 都关闭
+		for len(cases) > 0 {
+			i, v, ok := reflect.Select(cases)
+			if !ok {
+				// 该 channel 已关闭，从 case 列表中移除
+				cases = append(cases[:i], cases[i+1:]...)
+				continue
+			}
+			out <- v.Interface()
 		}
-		// 执行 select，也就是从 chan 中接受值
-		i, v, ok := reflect.Select(cases)
-		if !ok {
-			cases = append(cases[:i], cases[i+1:]...)
-		}
-		out <- int(v.Int())
 	}()
 
 	return out

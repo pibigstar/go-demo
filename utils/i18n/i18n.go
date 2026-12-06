@@ -3,7 +3,9 @@ package i18n
 import (
 	"encoding/json"
 	"fmt"
+
 	"github.com/nicksnyder/go-i18n/v2/i18n"
+	"go-demo/utils/i18n/locales"
 	"golang.org/x/text/language"
 	"gopkg.in/yaml.v2"
 )
@@ -11,7 +13,7 @@ import (
 func LoadYaml() {
 	bundle := i18n.NewBundle(language.Chinese)
 	bundle.RegisterUnmarshalFunc("yaml", yaml.Unmarshal)
-	_, err := bundle.LoadMessageFile("zh-CN.yaml")
+	_, err := bundle.LoadMessageFile(locales.Path("zh-CN.yaml"))
 	if err != nil {
 		panic(err)
 	}
@@ -29,7 +31,7 @@ func LoadYaml() {
 func LoadJson() {
 	bundle := i18n.NewBundle(language.Chinese)
 	bundle.RegisterUnmarshalFunc("json", json.Unmarshal)
-	_, err := bundle.LoadMessageFile("zh-CN.json")
+	_, err := bundle.LoadMessageFile(locales.Path("zh-CN.json"))
 	if err != nil {
 		panic(err)
 	}

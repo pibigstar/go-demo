@@ -73,8 +73,8 @@ func (redis *RedisClient) SGet(key string) string {
 }
 
 // close the redis client
-func (redis *RedisClient) Close() {
-	redis.Close()
+func (r *RedisClient) Close() error {
+	return r.Client.Close()
 }
 
 // get the redis client，if client not initialization

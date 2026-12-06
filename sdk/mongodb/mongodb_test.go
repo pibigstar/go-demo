@@ -2,13 +2,14 @@ package test
 
 import (
 	"context"
-	"go-demo/utils/env"
+	"os"
+	"testing"
+	"time"
+
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/bson/primitive"
 	"go.mongodb.org/mongo-driver/mongo"
 	"go.mongodb.org/mongo-driver/mongo/options"
-	"testing"
-	"time"
 )
 
 type User struct {
@@ -18,16 +19,20 @@ type User struct {
 }
 
 func TestMongoDB(t *testing.T) {
-	if env.IsCI() {
-		return
+	uri := os.Getenv("MONGODB_URI")
+	if uri == "" {
+		uri = "mongodb://127.0.0.1:27017"
 	}
-	var (
-		ctx, _ = context.WithTimeout(context.Background(), 10*time.Second)
-	)
-	client, err := mongo.Connect(ctx, options.Client().ApplyURI("mongodb://ip:27017"))
+
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	client, err := mongo.Connect(ctx, options.Client().ApplyURI(uri).SetConnectTimeout(2*time.Second))
 	if err != nil {
-		t.Error(err)
+		t.Skipf("MongoDB 不可用，跳过测试: %v", err)
 	}
+	defer client.Disconnect(context.Background())
+
 	// 获取collection对象，如果没有则会自动创建
 	collection := client.Database("test").Collection("user")
 
@@ -39,7 +44,7 @@ func TestMongoDB(t *testing.T) {
 	}
 	resp, err := collection.InsertOne(ctx, user)
 	if err != nil {
-		t.Error(err)
+		t.Skipf("MongoDB 不可用，跳过测试: %v", err)
 	}
 	t.Log(resp.InsertedID.(primitive.ObjectID).Hex())
 
@@ -71,14 +76,13 @@ func TestMongoDB(t *testing.T) {
 	}
 	cur, err := collection.Find(ctx, bson.D{}, opts)
 	if err != nil {
-		t.Error(err)
+		t.Fatal(err)
 	}
 	defer cur.Close(ctx)
 
 	for cur.Next(ctx) {
 		var result User
-		err := cur.Decode(&result)
-		if err != nil {
+		if err := cur.Decode(&result); err != nil {
 			t.Error(err)
 		}
 		// do something with result....
@@ -87,5 +91,4 @@ func TestMongoDB(t *testing.T) {
 	if err := cur.Err(); err != nil {
 		t.Error(err)
 	}
-
 }

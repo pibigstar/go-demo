@@ -39,11 +39,17 @@ func TestExecKillChildProc(t *testing.T) {
 
 // 测试pipe，一个命令的输出是另一个命令的输入
 func TestPipe(t *testing.T) {
-	cmdCat := exec.Command("cat", "main.go")
-	cmdWC := exec.Command("wc", "-l")
+	var cmdCat, cmdWC *exec.Cmd
+	if runtime.GOOS == "windows" {
+		cmdCat = exec.Command("cmd", "/c", "type shell_test.go")
+		cmdWC = exec.Command("cmd", "/c", "findstr /n .")
+	} else {
+		cmdCat = exec.Command("cat", "shell_test.go")
+		cmdWC = exec.Command("wc", "-l")
+	}
 	data, err := pipeCommands(cmdCat, cmdWC)
 	if err != nil {
-		t.Error(err)
+		t.Fatal(err)
 	}
 	t.Logf("output: %s", data)
 }
@@ -54,7 +60,9 @@ func pipeCommands(commands ...*exec.Cmd) ([]byte, error) {
 		if err != nil {
 			return nil, err
 		}
-		command.Start()
+		if err := command.Start(); err != nil {
+			return nil, err
+		}
 		commands[i+1].Stdin = out
 	}
 	final, err := commands[len(commands)-1].Output()

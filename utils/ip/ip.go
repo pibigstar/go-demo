@@ -16,7 +16,13 @@ func GetInternetIP() string {
 		return ""
 	}
 	defer resp.Body.Close()
-	content, _ := ioutil.ReadAll(resp.Body)
+	if resp.StatusCode != http.StatusOK {
+		return ""
+	}
+	content, err := ioutil.ReadAll(resp.Body)
+	if err != nil {
+		return ""
+	}
 	return strings.TrimSpace(string(content))
 }
 

@@ -3,13 +3,12 @@ package elastic
 import (
 	"context"
 	"fmt"
-	"github.com/olivere/elastic"
 	"log"
 	"net/http"
 	"os"
 	"time"
 
-	"github.com/olivere/elastic/v7"
+	"github.com/olivere/elastic"
 )
 
 var client *esClient
@@ -81,14 +80,13 @@ func (client *esClient) Insert(index string, value interface{}) (*elastic.IndexR
 func (client *esClient) GetById(index string, id string) ([]byte, error) {
 	// id 必须存在，不然会报错，如果想查找请用search
 	result, err := client.Get().Index(index).Id(id).Do(client.ctx)
-	if err != nil && !result.Found {
+	if err != nil {
 		return nil, err
 	}
-	if result.Found {
-		bytes, _ := result.Source.MarshalJSON()
-		return bytes, nil
+	if !result.Found {
+		return nil, fmt.Errorf("document %s/%s not found", index, id)
 	}
-	return nil, nil
+	return result.Source.MarshalJSON()
 }
 
 // search the result by query strings

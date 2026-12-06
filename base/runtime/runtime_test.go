@@ -30,14 +30,22 @@ func demo1() {
 	fmt.Println("不会执行了")
 }
 
-func TestSetMaxThread(t *testing.T) {
+// blockingCmd 返回一个跨平台的阻塞命令，用于模拟同步系统调用
+func blockingCmd() *exec.Cmd {
+	if runtime.GOOS == "windows" {
+		return exec.Command("ping", "-n", "2", "127.0.0.1")
+	}
+	return exec.Command("bash", "-c", "sleep 1")
+}
+
+// setMaxThreadDemo 设置最大线程数（超过后会 fatal，仅作演示，不直接运行）
+func setMaxThreadDemo() {
 	// 设置最大线程数
-	// 超过这个线程数之后程序会支付fatal
 	debug.SetMaxThreads(10)
 	for i := 0; i < 2; i++ {
 		go func() {
-			// 通过执行 shell 命令 sleep 3 来模拟同步系统调用过程
-			_, err := exec.Command("bash", "-c", "sleep 1").Output()
+			// 通过执行系统命令来模拟同步系统调用过程
+			_, err := blockingCmd().Output()
 			if err != nil {
 				panic(err)
 			}
@@ -56,7 +64,7 @@ func TestLockOSThread(t *testing.T) {
 	for i := 0; i < 3; i++ {
 		go func() {
 			runtime.LockOSThread()
-			_, err := exec.Command("bash", "-c", "sleep 1").Output()
+			_, err := blockingCmd().Output()
 			if err != nil {
 				panic(err)
 			}

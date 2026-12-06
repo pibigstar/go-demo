@@ -1,3 +1,6 @@
+//go:build cgo
+// +build cgo
+
 package ocr
 
 import "github.com/otiai10/gosseract/v2"

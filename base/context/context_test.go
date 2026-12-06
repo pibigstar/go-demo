@@ -28,7 +28,8 @@ func TestContextWithValue1(t *testing.T) {
 func TestContextWithDeadLine(t *testing.T) {
 	ctx := context.Background()
 	deadTime := time.Now().Add(time.Second * 3)
-	ctx, _ = context.WithDeadline(ctx, deadTime)
+	ctx, cancel := context.WithDeadline(ctx, deadTime)
+	defer cancel()
 
 	select {
 	case <-ctx.Done():
@@ -39,7 +40,8 @@ func TestContextWithDeadLine(t *testing.T) {
 
 func TestContextWithTimeout(t *testing.T) {
 	ctx := context.Background()
-	ctx, _ = context.WithTimeout(ctx, time.Second*3)
+	ctx, cancel := context.WithTimeout(ctx, time.Second*3)
+	defer cancel()
 	select {
 	case <-ctx.Done():
 		fmt.Println("已超时,结束执行")

@@ -6,24 +6,37 @@ import (
 	"go.uber.org/goleak"
 )
 
-func leak() {
+// newLeak 启动一个会一直阻塞的 goroutine，返回停止函数用于清理
+func newLeak() (stop func()) {
 	ch := make(chan struct{})
-	// goroutine泄漏
+	done := make(chan struct{})
 	go func() {
-		ch <- struct{}{}
+		defer close(done)
+		<-ch
 	}()
+	return func() {
+		close(ch)
+		<-done
+	}
 }
 
 // 直接执行并不能发现goroutine泄漏问题
 func TestLeak(t *testing.T) {
-	leak()
+	stop := newLeak()
+	defer stop()
 }
 
-// goroutine 泄漏检测
+// goroutine 泄漏检测：先用 Find 检测到泄漏，清理后再确认无泄漏
 func TestGoLeak(t *testing.T) {
-	// 校验goroutine是否有泄漏
-	defer goleak.VerifyNone(t)
-	leak()
+	stop := newLeak()
+
+	if err := goleak.Find(); err == nil {
+		stop()
+		t.Fatal("应检测到未退出的 goroutine")
+	}
+
+	stop()
+	goleak.VerifyNone(t)
 }
 
 // 集成到TestMain中

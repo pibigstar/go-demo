@@ -2,14 +2,15 @@ package utils
 
 import (
 	"errors"
+	"fmt"
+	"os"
+
 	"github.com/dgrijalva/jwt-go"
 )
 
 //  使用jwt 生成token 与使用
 
 const (
-	// 加密的key值
-	secretKey = "pibigstar"
 	// token有效期
 	TokenClaimEXP = "exp"
 	// token使用的范围
@@ -18,14 +19,24 @@ const (
 
 	// 将用户uid存放到token中
 	TokenClaimUID = "uid"
+
+	defaultSecretKey = "pibigstar"
 )
+
+// secretKey 优先使用环境变量 JWT_SECRET，未配置时使用示例默认值
+var secretKey = func() []byte {
+	if s := os.Getenv("JWT_SECRET"); s != "" {
+		return []byte(s)
+	}
+	return []byte(defaultSecretKey)
+}()
 
 // 生成token
 func GenJwtToken(claims jwt.MapClaims) (string, error) {
 
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
 
-	return token.SignedString([]byte(secretKey))
+	return token.SignedString(secretKey)
 }
 
 // 检查token是否有效
@@ -51,11 +62,14 @@ func CheckJwtTokenExpected(tokenString string) error {
 // 解析token
 func ParseJwtToken(tokenString string) (*jwt.Token, error) {
 	token, err := jwt.Parse(tokenString, func(token *jwt.Token) (interface{}, error) {
-		_, ok := token.Claims.(jwt.MapClaims)
-		if !ok {
+		// 只允许 HMAC 签名算法，防止算法混淆攻击
+		if _, ok := token.Method.(*jwt.SigningMethodHMAC); !ok {
+			return nil, fmt.Errorf("unexpected signing method: %v", token.Header["alg"])
+		}
+		if _, ok := token.Claims.(jwt.MapClaims); !ok {
 			return nil, errors.New("unexpected token claims")
 		}
-		return []byte(secretKey), nil
+		return secretKey, nil
 	})
 
 	return token, err

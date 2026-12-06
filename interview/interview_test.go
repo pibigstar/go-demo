@@ -128,7 +128,8 @@ func Test24(t *testing.T) {
 
 func Test27(t *testing.T) {
 	i := 65
-	fmt.Println(string(i))
+	// 数值转字符串得到的是对应码位的字符（65 -> 'A'），而不是数字字符串
+	fmt.Println(string(rune(i)))
 }
 
 func Test28(t *testing.T) {
@@ -357,6 +358,9 @@ func Test45(t *testing.T) {
 	var m = [...]int{1, 2, 3}
 
 	for i, v := range m {
+		// Go 1.22 之前 range 的循环变量会被复用，goroutine 捕获的是同一个变量，
+		// 不复制的话最终会打印相同的值；这里显式复制一份修复该问题。
+		i, v := i, v
 		go func() {
 			fmt.Println(i, v)
 		}()
@@ -540,7 +544,8 @@ type data struct {
 	sync.Mutex
 }
 
-func (d data) test(s string) {
+// 值接收者会复制整个结构体（包括 Mutex），导致锁失效，应使用指针接收者
+func (d *data) test(s string) {
 	d.Lock()
 	defer d.Unlock()
 

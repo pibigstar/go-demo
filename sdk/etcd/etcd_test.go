@@ -3,13 +3,15 @@ package test
 import (
 	"context"
 	"fmt"
+	"os"
+	"runtime"
+	"testing"
+	"time"
+
 	"github.com/coreos/etcd/clientv3"
 	"github.com/coreos/etcd/clientv3/concurrency"
 	recipe "github.com/coreos/etcd/contrib/recipes"
 	"go-demo/utils/env"
-	"runtime"
-	"testing"
-	"time"
 )
 
 var (
@@ -20,21 +22,38 @@ var (
 
 func TestMain(m *testing.M) {
 	if env.IsCI() {
-		return
+		os.Exit(m.Run())
+	}
+	endpoints := os.Getenv("ETCD_ENDPOINTS")
+	if endpoints == "" {
+		endpoints = "127.0.0.1:2379"
 	}
 	cli, err = clientv3.New(clientv3.Config{
 		// 集群列表
-		Endpoints:   []string{"ip:2379"},
-		DialTimeout: 5 * time.Second,
+		Endpoints:   []string{endpoints},
+		DialTimeout: 2 * time.Second,
 	})
-	if err != nil {
-		return
+	if err == nil {
+		checkCtx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+		_, err = cli.Get(checkCtx, "health")
+		cancel()
 	}
-	m.Run()
+	if err != nil {
+		cli = nil
+	}
+	os.Exit(m.Run())
+}
+
+func requireEtcd(t *testing.T) {
+	t.Helper()
+	if cli == nil {
+		t.Skip("etcd 服务不可用，跳过测试")
+	}
 }
 
 // etcd 增删改查
 func TestEtcd(t *testing.T) {
+	requireEtcd(t)
 	// 监听值
 	go func() {
 		watch := cli.Watch(ctx, "name")
@@ -101,6 +120,7 @@ func TestEtcd(t *testing.T) {
 
 // etcd 实现分布式锁
 func TestEtcdLock(t *testing.T) {
+	requireEtcd(t)
 	session, err := concurrency.NewSession(cli)
 	if err != nil {
 		t.Fatal(err)
@@ -117,7 +137,8 @@ func TestEtcdLock(t *testing.T) {
 
 	// Mutex, 请求锁的时候可以设置超时时间
 	mux := concurrency.NewMutex(session, "test")
-	ctx, _ = context.WithTimeout(ctx, 3*time.Second)
+	ctx, cancel := context.WithTimeout(ctx, 3*time.Second)
+	defer cancel()
 	// 请求锁
 	if err := mux.Lock(ctx); err != nil {
 		t.Fatal(err)
@@ -142,6 +163,7 @@ func TestEtcdLock(t *testing.T) {
 
 // etcd 节点选举
 func TestEtcdLeader(t *testing.T) {
+	requireEtcd(t)
 	session, err := concurrency.NewSession(cli)
 	if err != nil {
 		t.Fatal(err)
@@ -184,6 +206,7 @@ func TestEtcdLeader(t *testing.T) {
 
 // etcd 队列
 func TestEtcdQueue(t *testing.T) {
+	requireEtcd(t)
 	queue := recipe.NewQueue(cli, "test")
 	// 入队
 	for i := 0; i < 10; i++ {
@@ -217,6 +240,7 @@ func TestEtcdQueue(t *testing.T) {
 
 // etcd栅栏
 func TestEtcdBarrier(t *testing.T) {
+	requireEtcd(t)
 	// 如果持有 Barrier 的节点释放了它，
 	// 所有等待这个 Barrier 的节点就不会被阻塞，而是会继续执行。
 	barrier := recipe.NewBarrier(cli, "test")
@@ -231,7 +255,8 @@ func TestEtcdBarrier(t *testing.T) {
 			// 等待栅栏开启
 			// 如果这个栅栏不存在，调用者不会被阻塞，而是会继续执行。
 			if err := barrier.Wait(); err != nil {
-				t.Fatal(err)
+				t.Error(err)
+				return
 			}
 			t.Log("go:", i)
 		}(i)
@@ -245,6 +270,7 @@ func TestEtcdBarrier(t *testing.T) {
 
 // etcd 计数型栅栏
 func TestEtcdDoubleBarrier(t *testing.T) {
+	requireEtcd(t)
 	session, err := concurrency.NewSession(cli)
 	if err != nil {
 		t.Fatal(err)
@@ -257,7 +283,8 @@ func TestEtcdDoubleBarrier(t *testing.T) {
 			// 当调用 count 次，栅栏将会被开启
 			// 编排一组节点，让这些节点在同一个时刻开始执行任务
 			if err := doubleBar.Enter(); err != nil {
-				t.Fatal(err)
+				t.Error(err)
+				return
 			}
 			t.Log("go:", time.Now().Nanosecond())
 		}(i)
@@ -268,7 +295,8 @@ func TestEtcdDoubleBarrier(t *testing.T) {
 			// 当调用 count 次，栅栏将会被开启
 			// 编排一组节点，让这些节点在同一个时刻完成任务
 			if err := doubleBar.Leave(); err != nil {
-				t.Fatal(err)
+				t.Error(err)
+				return
 			}
 			t.Log("go:", time.Now().Nanosecond())
 		}(i)
@@ -277,6 +305,7 @@ func TestEtcdDoubleBarrier(t *testing.T) {
 
 // etcd 事务操作
 func TestEtcdSTM(t *testing.T) {
+	requireEtcd(t)
 	key := "test"
 	// 定义一组事务操作
 	exchange := func(stm concurrency.STM) error {

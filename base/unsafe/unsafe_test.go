@@ -1,7 +1,6 @@
 package unsafe
 
 import (
-	"reflect"
 	"testing"
 	"unsafe"
 )
@@ -105,24 +104,14 @@ type user2 struct {
 	b int32
 }
 
-// 通过构造 slice header 和 string header，来完成 string 和 byte slice 之间的转换
+// 通过 unsafe.Slice / unsafe.String 完成 string 和 byte slice 之间的零拷贝转换
+// 注意：转换后的数据与原字符串/切片共享底层内存，修改前需要确认不会破坏原数据
 func string2bytes(s string) []byte {
-	stringHeader := (*reflect.StringHeader)(unsafe.Pointer(&s))
-	bh := reflect.SliceHeader{
-		Data: stringHeader.Data,
-		Len:  stringHeader.Len,
-		Cap:  stringHeader.Len,
-	}
-	return *(*[]byte)(unsafe.Pointer(&bh))
+	return unsafe.Slice(unsafe.StringData(s), len(s))
 }
 
 func bytes2string(b []byte) string {
-	sliceHeader := (*reflect.SliceHeader)(unsafe.Pointer(&b))
-	sh := reflect.StringHeader{
-		Data: sliceHeader.Data,
-		Len:  sliceHeader.Len,
-	}
-	return *(*string)(unsafe.Pointer(&sh))
+	return unsafe.String(unsafe.SliceData(b), len(b))
 }
 
 func TestSlice2String(t *testing.T) {

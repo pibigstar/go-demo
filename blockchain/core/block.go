@@ -3,6 +3,7 @@ package core
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"strconv"
 	"time"
 )
 
@@ -19,7 +20,8 @@ type Block struct {
 
 }
 
-/**
+/*
+*
 生成新的区块
 */
 func GenerateNewBlock(prevBlock *Block, data string) *Block {
@@ -34,16 +36,19 @@ func GenerateNewBlock(prevBlock *Block, data string) *Block {
 	return newBlock
 }
 
-/**
+/*
+*
 计算 Hash 值
 */
 func calculateHash(block *Block) string {
-	blockHash := string(block.Index) + string(block.Timestamp) + block.Hash + block.Data + block.PrevBlockHash
+	blockHash := strconv.FormatInt(block.Index, 10) + strconv.FormatInt(block.Timestamp, 10) +
+		block.Data + block.PrevBlockHash
 	blockBytes := sha256.Sum256([]byte(blockHash))
 	return hex.EncodeToString(blockBytes[:])
 }
 
-/**
+/*
+*
 生成创始区块
 */
 func GenerateGenesisBlock() *Block {

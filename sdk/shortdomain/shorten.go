@@ -25,6 +25,9 @@ func GetShortURL(longURL string) (string, error) {
 	params.Add("dwzapi", "urlcn")
 
 	resp, err := http.Get(fmt.Sprintf(apiURL, params.Encode()))
+	if err != nil {
+		return "", err
+	}
 	defer resp.Body.Close()
 
 	body, err := ioutil.ReadAll(resp.Body)

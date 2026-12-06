@@ -1,4 +1,4 @@
-package main
+package leetcode
 
 import (
 	"go-demo/leetcode/common/list"

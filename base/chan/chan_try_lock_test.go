@@ -59,7 +59,8 @@ func TestTryLock(t *testing.T) {
 	}()
 
 	go func() {
-		ctx, _ := context.WithTimeout(context.Background(), 20*time.Millisecond)
+		ctx, cancel := context.WithTimeout(context.Background(), 20*time.Millisecond)
+		defer cancel()
 		if mu.TryLock(ctx) {
 			t.Log("加锁成功1")
 			mu.UnLock()
@@ -70,7 +71,8 @@ func TestTryLock(t *testing.T) {
 
 	go func() {
 		// 会超时
-		ctx, _ := context.WithTimeout(context.Background(), 5*time.Millisecond)
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Millisecond)
+		defer cancel()
 		if mu.TryLock(ctx) {
 			t.Log("加锁成功2")
 			mu.UnLock()

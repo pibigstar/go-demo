@@ -41,6 +41,7 @@ func NewClient(clientId string) *Client {
 		SetCleanSession(false).
 		SetAutoReconnect(true).
 		SetKeepAlive(120 * time.Second).
+		SetConnectTimeout(3 * time.Second).
 		SetPingTimeout(10 * time.Second).
 		SetWriteTimeout(10 * time.Second).
 		SetOnConnectHandler(func(client gomqtt.Client) {

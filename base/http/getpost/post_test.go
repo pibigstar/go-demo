@@ -74,18 +74,21 @@ func TestHttpDo(t *testing.T) {
 
 	req, err := http.NewRequest("POST", "http://www.baidu.com", data)
 	if err != nil {
-		t.Error(err)
+		t.Fatal(err)
 	}
 
 	req.Header.Set("User-Agent", "Mozilla/5.0 (Windows NT 6.1; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/70.0.3538.110 Safari/537.36")
 	req.Header.Set("Cookie", "name=anny")
 	req.Header.Set("Content-Type", "application/json")
 	resp, err := client.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
 	defer resp.Body.Close()
 
 	body, err := ioutil.ReadAll(resp.Body)
 	if err != nil {
-		t.Error(err)
+		t.Fatal(err)
 	}
 
 	t.Log(string(body))

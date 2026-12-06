@@ -32,6 +32,8 @@ func TestFanIn(t *testing.T) {
 	ch2 := make(chan interface{})
 
 	go func() {
+		defer close(ch1)
+		defer close(ch2)
 		for i := 0; i < 100; i++ {
 			if i%2 != 0 {
 				ch1 <- i
@@ -43,16 +45,14 @@ func TestFanIn(t *testing.T) {
 
 	out := chanx.FanIn(ch1, ch2)
 
-	go func() {
-		for {
-			select {
-			case i := <-out:
-				t.Log("out: ", i)
-			}
-		}
-	}()
-
-	time.Sleep(1 * time.Second)
+	count := 0
+	for i := range out {
+		t.Log("out: ", i)
+		count++
+	}
+	if count != 100 {
+		t.Fatalf("期望收到 100 个值，实际 %d", count)
+	}
 }
 
 func TestFanInByReflect(t *testing.T) {
@@ -60,6 +60,8 @@ func TestFanInByReflect(t *testing.T) {
 	ch2 := make(chan interface{})
 
 	go func() {
+		defer close(ch1)
+		defer close(ch2)
 		for i := 0; i < 100; i++ {
 			if i%2 != 0 {
 				ch1 <- i
@@ -69,16 +71,16 @@ func TestFanInByReflect(t *testing.T) {
 		}
 	}()
 
-	go func() {
-		for {
-			select {
-			case i := <-chanx.FanInByReflect(ch1, ch2):
-				t.Log("out: ", i)
-			}
-		}
-	}()
+	out := chanx.FanInByReflect(ch1, ch2)
 
-	time.Sleep(1 * time.Second)
+	count := 0
+	for i := range out {
+		t.Log("out: ", i)
+		count++
+	}
+	if count != 100 {
+		t.Fatalf("期望收到 100 个值，实际 %d", count)
+	}
 }
 
 func TestFanOut(t *testing.T) {
